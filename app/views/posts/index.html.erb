@@ -1,0 +1,82 @@
+<h1>OBook Feed</h1>
+
+<div class="new-post-form">
+  <h2>Create a New Post</h2>
+  <%= form_with(model: @post, local: true) do |form| %>
+    <% if form.object.errors.any? %>
+      <div id="error_explanation">
+        <h2><%= pluralize(form.object.errors.count, "error") %> prohibited this post from being saved:</h2>
+        <ul>
+          <% form.object.errors.full_messages.each do |message| %>
+            <li><%= message %></li>
+          <% end %>
+        </ul>
+      </div>
+    <% end %>
+
+    <div class="field">
+      <%= form.text_area :content, placeholder: "What's on your mind?", rows: 4 %>
+    </div>
+
+    <div class="actions">
+      <%= form.submit "Post" %>
+    </div>
+  <% end %>
+</div>
+
+<hr>
+
+<div class="posts-feed">
+  <h2>News Feed</h2>
+  <% if @posts.empty? %>
+    <p>No posts yet. Follow some users or create your own post!</p>
+  <% else %>
+    <% @posts.each do |post| %>
+      <div class="post-card" style="border: 1px solid #ccc; padding: 15px; margin-bottom: 20px; border-radius: 8px;">
+        <div class="post-author">
+          <% if post.user.profile_photo.attached? %>
+            <%= image_tag post.user.profile_photo.variant(resize_to_limit: [50, 50]) %>
+          <% end %>
+          <strong><%= link_to post.user.name, user_path(post.user) %></strong>
+          <span style="color: #666; font-size: 0.8em;"> - <%= time_ago_in_words(post.created_at) %> ago</span>
+        </div>
+
+        <div class="post-content" style="margin: 10px 0;">
+          <p><%= post.content %></p>
+        </div>
+
+        <div class="post-actions">
+          <% like = post.likes.find_by(user_id: current_user.id) %>
+          <% if like %>
+            <%= button_to "Unlike", post_like_path(post, like), method: :delete %>
+          <% else %>
+            <%= button_to "Like", post_likes_path(post) %>
+          <% end %>
+          <span><%= post.likes.count %> Likes</span>
+          <% if post.user == current_user %>
+            <%= button_to "Delete", post_path(post), method: :delete, data: { confirm: 'Are you sure?' }, style: 'margin-left: 10px;' %>
+          <% end %>
+        </div>
+
+        <div class="comments-section" style="margin-top: 15px;">
+          <h4>Comments</h4>
+          <% post.comments.each do |comment| %>
+            <div class="comment">
+              <strong><%= link_to comment.user.name, user_path(comment.user) %>:</strong>
+              <span><%= comment.content %></span>
+
+              <% if comment.user == current_user %>
+                <%= button_to "Delete", [post, comment], method: :delete, style: 'display: inline; margin-left: 10px; font-size: 0.8em;' %>
+            <% end %>
+            </div>
+          <% end %>
+
+          <%= form_with(model: [post, post.comments.build], url: post_comments_path(post), local: true) do |form| %>
+            <%= form.text_field :content, placeholder: "Add a comment...", style: "width: 70%;" %>
+            <%= form.submit "Comment" %>
+          <% end %>
+        </div>
+      </div>
+    <% end %>
+  <% end %>
+</div>
